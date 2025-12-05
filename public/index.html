@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>任务管理应用</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        h1 {
+            color: #333;
+        }
+        
+        .task-form {
+            margin-bottom: 20px;
+            padding: 20px;
+            background: #f5f5f5;
+            border-radius: 5px;
+        }
+        
+        input,
+        textarea {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 10px;
+            border: 1px solid #ddd;
+            border-radius: 3px;
+        }
+        
+        button {
+            padding: 10px 20px;
+            background: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+        }
+        
+        .tasks-list {
+            margin-top: 20px;
+        }
+        
+        .task-item {
+            padding: 15px;
+            margin-bottom: 10px;
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 3px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .task-info {
+            flex-grow: 1;
+        }
+        
+        .task-actions {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .completed {
+            text-decoration: line-through;
+            color: #888;
+        }
+    </style>
+    <script src="/socket.io/socket.io.js"></script>
+</head>
+
+<body>
+    <h1>任务管理</h1>
+
+    <div class="task-form">
+        <h3>新建任务</h3>
+        <input type="text" id="taskTitle" placeholder="任务标题">
+        <textarea id="taskDescription" rows="3" placeholder="任务描述"></textarea>
+        <button onclick="createTask()">创建任务</button>
+    </div>
+
+    <div class="tasks-list">
+        <h3>任务列表</h3>
+        <div id="tasksContainer"></div>
+    </div>
+
+    <script>
+        const socket = io();
+
+        socket.on('task-added', (task) => {
+            loadTasks();
+        });
+
+        socket.on('task-updated', (task) => {
+            loadTasks();
+        });
+
+        socket.on('task-deleted', (task) => {
+            loadTasks();
+        });
+
+        async function loadTasks() {
+            const response = await fetch('/api/tasks');
+            const tasks = await response.json();
+            const container = document.getElementById('tasksContainer');
+
+            container.innerHTML = tasks.map(task => `
+                <div class="task-item ${task.completed ? 'completed' : ''}">
+                    <div class="task-info">
+                        <h4>${task.title}</h4>
+                        <p>${task.description}</p>
+                        <small>创建时间: ${new Date(task.createdAt).toLocaleString()}</small>
+                    </div>
+                    <div class="task-actions">
+                        <button onclick="toggleTask(${task.id}, ${!task.completed})">
+                            ${task.completed ? '标记未完成' : '标记完成'}
+                        </button>
+                        <button onclick="deleteTask(${task.id})" style="background: #f44336;">
+                            删除
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function createTask() {
+            const title = document.getElementById('taskTitle').value;
+            const description = document.getElementById('taskDescription').value;
+
+            if (!title) {
+                alert('请填写任务标题');
+                return;
+            }
+
+            await fetch('/api/tasks', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    title,
+                    description
+                })
+            });
+
+            document.getElementById('taskTitle').value = '';
+            document.getElementById('taskDescription').value = '';
+        }
+
+        async function toggleTask(id, completed) {
+            await fetch(`/api/tasks/${id}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    completed
+                })
+            });
+        }
+
+        async function deleteTask(id) {
+            if (confirm('确定要删除这个任务吗？')) {
+                await fetch(`/api/tasks/${id}`, {
+                    method: 'DELETE'
+                });
+            }
+        }
+
+        loadTasks();
+    </script>
+</body>
+
+</html>

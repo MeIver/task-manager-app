@@ -1,0 +1,22 @@
+{
+    "name": "task-manager-app",
+    "version": "1.0.0",
+    "description": "简单的任务管理应用",
+    "main": "server.js",
+    "dependencies": {
+        "express": "4.16.4",
+        "body-parser": "1.18.3",
+        "lodash": "4.17.15",
+        "mongoose": "5.7.5",
+        "socket.io": "2.3.0"
+    },
+    "devDependencies": {
+        "nodemon": "1.19.4"
+    },
+    "scripts": {
+        "start": "node server.js",
+        "dev": "nodemon server.js"
+    },
+    "author": "Task Manager Team",
+    "license": "MIT"
+}
